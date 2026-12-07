@@ -1,0 +1,42 @@
+// ============================================================================
+// FIRESTORE SECURITY RULES CHO ỨNG DỤNG CÂY LỜI CHÚC LỄ HỘI
+// ============================================================================
+// Cách dùng:
+// 1. Vào Firebase Console -> Build -> Firestore Database -> Tab "Rules".
+// 2. Dán toàn bộ nội dung file này vào và bấm "Publish".
+//
+// Lưu ý bảo mật:
+// - Rules bên dưới kiểm tra đúng định dạng dữ liệu khi khách gửi lời chúc mới
+//   (tránh rác hoặc sai cấu trúc) và cho phép đồng bộ thời gian thực.
+// - Nếu bạn muốn bảo vệ chặt hơn nữa ở tầng server (không cho bất kỳ ai dùng
+//   DevTools gọi update/delete trực tiếp), hãy bật Firebase Authentication
+//   (Email/Password) và thay `allow update, delete: if true;` bằng
+//   `allow update, delete: if request.auth != null;`.
+// ============================================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /wishes/{wishId} {
+      // Mọi người đều có thể đọc danh sách vật phẩm để treo lên cây
+      allow read: if true;
+
+      // Cho phép gửi lời chúc mới nếu đúng cấu trúc và giới hạn độ dài hợp lệ
+      allow create: if request.resource.data.keys().hasAll([
+          'theme', 'sender', 'message', 'ornamentId', 'isPrivate', 'createdAt'
+        ])
+        && request.resource.data.theme in ['christmas', 'tet']
+        && request.resource.data.sender is string
+        && request.resource.data.sender.size() >= 1
+        && request.resource.data.sender.size() <= 40
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 1
+        && request.resource.data.message.size() <= 320
+        && request.resource.data.ornamentId is string
+        && request.resource.data.isPrivate is bool;
+
+      // Cho phép cập nhật trạng thái Riêng tư <-> Công khai hoặc xóa từ Góc Chủ Web
+      allow update, delete: if true;
+    }
+  }
+}

@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cây Lời Chúc Lễ Hội — Giáng Sinh &amp; Tết Nguyên Đán</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='50'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E"
+  />
+
+  <!-- Google Fonts hỗ trợ tiếng Việt sắc nét -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Dancing+Script:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (window.tailwind) {
+      window.tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Be Vietnam Pro', 'system-ui', 'sans-serif'],
+              display: ['Playfair Display', 'Georgia', 'serif'],
+              script: ['Dancing Script', 'cursive']
+            }
+          }
+        }
+      };
+    }
+  </script>
+
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body data-theme="christmas">
+  <!-- Lớp hiệu ứng nền (Tuyết rơi / Hoa mai hoa đào rơi & Pháo hoa) -->
+  <canvas id="effects-canvas" aria-hidden="true"></canvas>
+  <div class="ambient-backdrop-glow" aria-hidden="true"></div>
+
+  <div class="app-shell flex flex-col min-h-screen">
+    <!-- ====================================================================
+         THANH ĐIỀU HƯỚNG & CHUYỂN ĐỔI CHẾ ĐỘ LỄ HỘI
+         ==================================================================== -->
+    <header class="glass-header sticky top-0 z-40">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <!-- Logo & Thương hiệu -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span
+            id="brand-icon"
+            class="w-10 h-10 rounded-xl flex items-center justify-center text-xl bg-white/10 border border-yellow-300/30 shadow-inner shrink-0"
+            aria-hidden="true"
+          >🎄</span>
+          <div class="leading-tight truncate">
+            <div class="font-display font-bold text-base sm:text-lg text-yellow-200 tracking-tight truncate">
+              Cây Lời Chúc
+            </div>
+            <div id="brand-subtitle" class="text-[11px] sm:text-xs text-white/75 truncate">
+              Giáng Sinh An Lành
+            </div>
+          </div>
+        </div>
+
+        <!-- Nút chuyển đổi 2 chế độ nổi bật -->
+        <div class="order-3 sm:order-2 w-full sm:w-auto flex justify-center">
+          <div class="theme-switcher" role="tablist" aria-label="Chọn chế độ lễ hội">
+            <span id="theme-pill-indicator" class="theme-pill-indicator" aria-hidden="true"></span>
+            <button
+              type="button"
+              role="tab"
+              data-switch-theme="christmas"
+              aria-selected="true"
+              class="theme-switch-btn is-active"
+            >
+              🎄 Giáng Sinh
+            </button>
+            <button
+              type="button"
+              role="tab"
+              data-switch-theme="tet"
+              aria-selected="false"
+              class="theme-switch-btn"
+            >
+              🏮 Tết Nguyên Đán
+            </button>
+          </div>
+        </div>
+
+        <!-- Các nút chức năng: Nhạc nền, Gửi lời chúc, Góc Chủ Web -->
+        <div class="order-2 sm:order-3 flex items-center gap-2">
+          <button
+            type="button"
+            id="btn-music"
+            class="px-3 py-2 rounded-full text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/20 border border-white/20 text-white transition flex items-center gap-1.5"
+            aria-pressed="false"
+            title="Bật hoặc tắt nhạc nền lễ hội"
+          >
+            <span id="music-icon" aria-hidden="true">🔇</span>
+            <span id="music-label" class="hidden md:inline">Nhạc: Tắt</span>
+          </button>
+
+          <button
+            type="button"
+            id="btn-open-create"
+            class="festive-cta-btn px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1.5"
+          >
+            <span aria-hidden="true">✨</span>
+            <span>Gửi lời chúc</span>
+          </button>
+
+          <button
+            type="button"
+            id="btn-open-admin"
+            class="px-3 py-2 rounded-full text-xs font-semibold bg-black/30 hover:bg-black/45 border border-yellow-300/35 text-yellow-200 transition flex items-center gap-1.5"
+            title="Khu vực quản lý dành cho Chủ Web"
+          >
+            <span aria-hidden="true">🔑</span>
+            <span id="admin-btn-label" class="hidden sm:inline">Góc Chủ Web</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ====================================================================
+         KHU VỰC CHÍNH: CÂY LỄ HỘI TƯƠNG TÁC
+         ==================================================================== -->
+    <main class="flex-1">
+      <section id="festive-stage" class="max-w-7xl mx-auto px-4 pt-6 pb-10 sm:pt-8">
+        <!-- Tiêu đề & Thống kê nhanh -->
+        <div class="text-center max-w-3xl mx-auto space-y-2.5">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-yellow-300/30 text-xs font-semibold text-yellow-200">
+            <span id="hero-badge">🎄 Mùa Lễ Hội Đông Ấm</span>
+          </div>
+
+          <h1 id="hero-title" class="font-display text-3xl sm:text-5xl font-bold text-white drop-shadow-md">
+            Giáng Sinh An Lành
+          </h1>
+
+          <p id="hero-subtitle" class="text-sm sm:text-base text-white/85 max-w-xl mx-auto leading-relaxed">
+            Gửi trao lời chúc ấm áp lên cây thông Noel diệu kỳ bên ánh lửa lò sưởi.
+          </p>
+
+          <!-- Thanh thống kê -->
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-1 text-xs">
+            <span class="px-3 py-1 rounded-full bg-black/25 border border-white/15 text-white/90">
+              🎁 <strong id="stats-total-count">0</strong> lời chúc trên cây
+            </span>
+            <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-300/30 text-emerald-200">
+              🌐 <strong id="stats-public-count">0</strong> công khai
+            </span>
+            <span class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-300/30 text-amber-200">
+              🔒 <strong id="stats-private-count">0</strong> riêng tư
+            </span>
+            <span
+              id="storage-status-badge"
+              class="px-3 py-1 rounded-full bg-black/30 border border-white/15 text-white/85 inline-flex items-center gap-1.5"
+              title="Trạng thái kết nối dữ liệu"
+            >
+              <span id="storage-status-dot" class="status-dot-demo" aria-hidden="true"></span>
+              <span id="storage-status-text">Đang kết nối...</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Sân khấu cây trung tâm (kèm câu đối hai bên ở chế độ Tết) -->
+        <div class="mt-5 sm:mt-7 flex items-center justify-center gap-6 lg:gap-10">
+          <aside class="tet-scroll-banner select-none" aria-hidden="true">
+            An Khang Thịnh Vượng
+          </aside>
+
+          <div id="tree-stage" class="tree-stage-wrapper">
+            <div id="tree-stage-visual" class="tree-stage-visual"></div>
+            <div id="ornaments-layer" class="ornaments-layer" aria-label="Các vật phẩm lời chúc trên cây"></div>
+          </div>
+
+          <aside class="tet-scroll-banner select-none" aria-hidden="true">
+            Vạn Sự Như Ý Xuân Sang
+          </aside>
+        </div>
+
+        <!-- Hướng dẫn & Nút hành động nổi bật dưới cây -->
+        <div class="mt-4 flex flex-col items-center gap-3 text-center">
+          <div class="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm text-yellow-100/90">
+            <span id="tree-caption">Bấm vào từng vật phẩm trên cây thông để mở thiệp chúc mừng</span>
+            <span class="hidden sm:inline text-white/40">•</span>
+            <span id="side-decor-badge" class="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-xs">
+              🔥 Lò sưởi ấm áp
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <button
+              type="button"
+              id="btn-hero-create"
+              class="festive-cta-btn px-6 py-3 rounded-full text-sm sm:text-base font-bold flex items-center gap-2"
+            >
+              <span>✨ Gửi lời chúc lên cây</span>
+            </button>
+            <a
+              href="#wishes-board-section"
+              id="btn-scroll-board"
+              class="px-5 py-3 rounded-full text-sm font-semibold bg-white/10 hover:bg-white/20 border border-white/25 text-white transition"
+            >
+              📜 Xem bảng lời chúc
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           BẢNG LỜI CHÚC CHUNG (HIỂN THỊ DẠNG LƯỚI CHO MỌI THIẾT BỊ)
+           ================================================================== -->
+      <section id="wishes-board-section" class="max-w-7xl mx-auto px-4 pb-16 pt-4">
+        <div class="glass-panel rounded-3xl p-5 sm:p-8">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+            <div>
+              <h2 id="board-title" class="font-display text-2xl sm:text-3xl font-bold text-yellow-200">
+                Bảng Lời Chúc Giáng Sinh
+              </h2>
+              <p id="board-subtitle" class="text-xs sm:text-sm text-white/75 mt-1">
+                Những thông điệp yêu thương đang tỏa sáng trên cây thông Noel
+              </p>
+            </div>
+
+            <!-- Bộ lọc công khai / riêng tư -->
+            <div class="inline-flex rounded-full p-1 bg-black/30 border border-white/15 self-start md:self-auto" role="group" aria-label="Lọc lời chúc">
+              <button
+                type="button"
+                data-board-filter="all"
+                class="board-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-yellow-400 text-slate-900 transition"
+              >
+                Tất cả
+              </button>
+              <button
+                type="button"
+                data-board-filter="public"
+                class="board-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold text-white/80 hover:text-white transition"
+              >
+                Công khai
+              </button>
+              <button
+                type="button"
+                data-board-filter="private"
+                class="board-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold text-white/80 hover:text-white transition"
+              >
+                🔒 Riêng tư
+              </button>
+            </div>
+          </div>
+
+          <div
+            id="wishes-board-grid"
+            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+          ></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/10 bg-black/25 py-5 px-4 text-center text-xs text-white/65">
+      <p id="footer-storage-status">
+        Cây Lời Chúc Lễ Hội • Đang khởi tạo kết nối dữ liệu...
+      </p>
+    </footer>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 1: TẠO LỜI CHÚC MỚI
+       ====================================================================== -->
+  <div id="modal-create" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-create-title">
+    <div class="modal-panel max-w-xl glass-panel p-5 sm:p-7 text-white relative">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h2 id="modal-create-title" class="font-display text-xl sm:text-2xl font-bold text-yellow-200">
+            ✨ Gửi lời chúc lên cây
+          </h2>
+          <p id="modal-create-subtitle" class="text-xs sm:text-sm text-white/75 mt-0.5">
+            Chọn một vật phẩm xinh xắn để treo thông điệp của bạn
+          </p>
+        </div>
+        <button
+          type="button"
+          id="btn-close-create"
+          class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-lg shrink-0"
+          aria-label="Đóng cửa sổ tạo lời chúc"
+        >✕</button>
+      </div>
+
+      <form id="form-create-wish" class="space-y-4" novalidate>
+        <!-- Tên người gửi -->
+        <div>
+          <label for="input-sender" class="block text-xs sm:text-sm font-semibold text-yellow-100 mb-1.5">
+            Tên người gửi <span class="text-rose-400">*</span>
+          </label>
+          <input
+            id="input-sender"
+            type="text"
+            maxlength="40"
+            placeholder="Ví dụ: Minh Khôi, Gia đình nhỏ..."
+            class="w-full px-4 py-2.5 rounded-xl bg-black/30 border border-white/20 focus:border-yellow-400 focus:outline-none text-sm text-white placeholder-white/40"
+            required
+          />
+        </div>
+
+        <!-- Nội dung lời chúc -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="input-message" class="text-xs sm:text-sm font-semibold text-yellow-100">
+              Nội dung lời chúc <span class="text-rose-400">*</span>
+            </label>
+            <span id="message-char-count" class="text-[11px] text-white/60">0/320</span>
+          </div>
+          <textarea
+            id="input-message"
+            rows="3"
+            maxlength="320"
+            placeholder="Viết những lời chúc ấm áp, an lành gửi tới mọi người hoặc riêng chủ nhân..."
+            class="w-full px-4 py-2.5 rounded-xl bg-black/30 border border-white/20 focus:border-yellow-400 focus:outline-none text-sm text-white placeholder-white/40 resize-y"
+            required
+          ></textarea>
+          <!-- Gợi ý lời chúc nhanh -->
+          <div id="quick-suggestions" class="flex flex-wrap gap-1.5 mt-2"></div>
+        </div>
+
+        <!-- Chọn 1 vật phẩm trang trí -->
+        <div>
+          <span class="block text-xs sm:text-sm font-semibold text-yellow-100 mb-2">
+            Chọn 1 vật phẩm trang trí <span class="text-rose-400">*</span>
+          </span>
+          <div id="ornament-picker-grid" class="grid grid-cols-4 gap-2 sm:gap-2.5"></div>
+        </div>
+
+        <!-- Tùy chọn quyền riêng tư (Bắt buộc 2 chế độ) -->
+        <div>
+          <span class="block text-xs sm:text-sm font-semibold text-yellow-100 mb-2">
+            Quyền riêng tư <span class="text-rose-400">*</span>
+          </span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="privacy-option-card">
+              <input type="radio" name="wish-privacy" value="public" checked class="mt-1 accent-yellow-400" />
+              <div>
+                <div class="text-xs sm:text-sm font-bold text-white">🌐 Công khai (Mọi người cùng xem)</div>
+                <div class="text-[11px] text-white/70 mt-0.5">
+                  Hiển thị trực tiếp trên cây và bảng lời chúc để ai cũng bấm đọc được.
+                </div>
+              </div>
+            </label>
+
+            <label class="privacy-option-card">
+              <input type="radio" name="wish-privacy" value="private" class="mt-1 accent-yellow-400" />
+              <div>
+                <div class="text-xs sm:text-sm font-bold text-amber-200">🔒 Riêng tư (Chỉ chủ web xem được)</div>
+                <div class="text-[11px] text-white/70 mt-0.5">
+                  Vật phẩm vẫn treo trên cây kèm ổ khóa, nhưng khách xem sẽ bị ẩn nội dung.
+                </div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Thông báo lỗi nhập liệu -->
+        <div
+          id="create-form-error"
+          class="hidden px-3.5 py-2.5 rounded-xl bg-rose-500/20 border border-rose-400/50 text-xs text-rose-100"
+          role="alert"
+        ></div>
+
+        <!-- Nút gửi -->
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button
+            type="button"
+            id="btn-cancel-create"
+            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/20 text-white"
+          >
+            Hủy bỏ
+          </button>
+          <button
+            type="submit"
+            id="btn-submit-create"
+            class="festive-cta-btn px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold"
+          >
+            🎀 Treo lên cây ngay
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 2: XEM THIỆP CHÚC MỪNG / THIỆP BÍ MẬT
+       ====================================================================== -->
+  <div id="modal-read" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Thiệp lời chúc">
+    <div class="modal-panel max-w-md relative">
+      <button
+        type="button"
+        id="btn-close-read"
+        class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-black/45 hover:bg-black/65 text-white flex items-center justify-center text-base border border-white/25"
+        aria-label="Đóng thiệp"
+      >✕</button>
+      <div id="read-card-container"></div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 3: ĐĂNG NHẬP GÓC CHỦ WEB
+       ====================================================================== -->
+  <div id="modal-admin-login" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admin-login-title">
+    <div class="modal-panel max-w-sm glass-panel p-6 text-white relative">
+      <div class="flex items-start justify-between gap-2 mb-4">
+        <div>
+          <h2 id="admin-login-title" class="font-display text-xl font-bold text-yellow-200">
+            🔑 Góc Chủ Web
+          </h2>
+          <p class="text-xs text-white/75 mt-0.5">
+            Nhập mật khẩu để đọc các lời chúc riêng tư &amp; quản lý cây lời chúc.
+          </p>
+        </div>
+        <button
+          type="button"
+          id="btn-close-admin-login"
+          class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm shrink-0"
+          aria-label="Đóng đăng nhập"
+        >✕</button>
+      </div>
+
+      <form id="form-admin-login" class="space-y-4">
+        <div>
+          <label for="input-admin-password" class="block text-xs font-semibold text-yellow-100 mb-1.5">
+            Mật khẩu quản trị
+          </label>
+          <div class="relative">
+            <input
+              id="input-admin-password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Nhập mật khẩu (mặc định: 123456)"
+              class="w-full px-4 py-2.5 pr-11 rounded-xl bg-black/35 border border-white/20 focus:border-yellow-400 focus:outline-none text-sm text-white"
+              required
+            />
+            <button
+              type="button"
+              id="btn-toggle-password"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-sm text-white/70 hover:text-white px-1.5 py-1"
+              aria-label="Hiện hoặc ẩn mật khẩu"
+            >👁️</button>
+          </div>
+        </div>
+
+        <div
+          id="admin-login-error"
+          class="hidden px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-400/50 text-xs text-rose-100"
+          role="alert"
+        ></div>
+
+        <button
+          type="submit"
+          class="festive-cta-btn w-full py-2.5 rounded-xl text-sm font-bold"
+        >
+          🔓 Mở khóa Góc Chủ Web
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 4: BẢNG ĐIỀU KHIỂN QUẢN LÝ DÀNH CHO CHỦ WEB (ADMIN DASHBOARD)
+       ====================================================================== -->
+  <div id="modal-admin-panel" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admin-panel-title">
+    <div class="modal-panel max-w-4xl glass-panel p-5 sm:p-7 text-white relative">
+      <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-white/15">
+        <div>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[11px] font-semibold text-emerald-200 mb-1">
+            ✅ Đã đăng nhập Chủ Web
+          </div>
+          <h2 id="admin-panel-title" class="font-display text-xl sm:text-2xl font-bold text-yellow-200">
+            Quản Lý Toàn Bộ Lời Chúc
+          </h2>
+          <p class="text-xs text-white/75 mt-0.5">
+            Xem đầy đủ lời chúc Riêng tư lẫn Công khai, chuyển trạng thái hoặc xóa lời chúc không phù hợp.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="btn-reset-seed"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 border border-white/20 text-white/90"
+          >
+            ↺ Khôi phục mẫu
+          </button>
+          <button
+            type="button"
+            id="btn-admin-logout"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/25 hover:bg-rose-500/40 border border-rose-400/40 text-rose-100"
+          >
+            🚪 Đăng xuất
+          </button>
+          <button
+            type="button"
+            id="btn-close-admin-panel"
+            class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-base"
+            aria-label="Đóng bảng quản trị"
+          >✕</button>
+        </div>
+      </div>
+
+      <!-- Thống kê tổng quan -->
+      <div class="grid grid-cols-3 gap-2.5 my-4">
+        <div class="rounded-2xl bg-black/25 border border-white/10 p-3 text-center">
+          <div class="text-xs text-white/70">Tổng lời chúc</div>
+          <div id="admin-stat-total" class="text-xl font-extrabold text-yellow-300 mt-0.5">0</div>
+        </div>
+        <div class="rounded-2xl bg-emerald-950/40 border border-emerald-400/25 p-3 text-center">
+          <div class="text-xs text-emerald-200/80">Công khai</div>
+          <div id="admin-stat-public" class="text-xl font-extrabold text-emerald-300 mt-0.5">0</div>
+        </div>
+        <div class="rounded-2xl bg-amber-950/40 border border-amber-400/25 p-3 text-center">
+          <div class="text-xs text-amber-200/80">🔒 Riêng tư</div>
+          <div id="admin-stat-private" class="text-xl font-extrabold text-amber-300 mt-0.5">0</div>
+        </div>
+      </div>
+
+      <!-- Bộ lọc & Tìm kiếm -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-4">
+        <select
+          id="admin-filter-theme"
+          class="px-3 py-2 rounded-xl bg-black/35 border border-white/20 text-xs sm:text-sm text-white focus:border-yellow-400 focus:outline-none"
+          aria-label="Lọc theo chủ đề"
+        >
+          <option value="all">Chủ đề: Tất cả (Noel &amp; Tết)</option>
+          <option value="christmas">🎄 Chỉ Giáng Sinh</option>
+          <option value="tet">🏮 Chỉ Tết Nguyên Đán</option>
+        </select>
+
+        <select
+          id="admin-filter-privacy"
+          class="px-3 py-2 rounded-xl bg-black/35 border border-white/20 text-xs sm:text-sm text-white focus:border-yellow-400 focus:outline-none"
+          aria-label="Lọc theo quyền riêng tư"
+        >
+          <option value="all">Quyền riêng tư: Tất cả</option>
+          <option value="private">🔒 Chỉ lời chúc Riêng tư</option>
+          <option value="public">🌐 Chỉ lời chúc Công khai</option>
+        </select>
+
+        <input
+          id="admin-search-input"
+          type="search"
+          placeholder="Tìm theo tên hoặc nội dung..."
+          class="px-3.5 py-2 rounded-xl bg-black/35 border border-white/20 text-xs sm:text-sm text-white placeholder-white/45 focus:border-yellow-400 focus:outline-none"
+        />
+      </div>
+
+      <!-- Danh sách lời chúc quản trị -->
+      <div id="admin-wishes-list" class="space-y-3 max-h-[48vh] overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <!-- Toast thông báo nổi -->
+  <div
+    id="toast-container"
+    class="fixed bottom-4 right-4 z-[80] flex flex-col gap-2 max-w-xs pointer-events-none"
+    aria-live="polite"
+  ></div>
+
+  <!-- Nạp các module theo đúng thứ tự phụ thuộc -->
+  <script src="./js/config.js" defer></script>
+  <script src="./firebase-config.js" defer></script>
+  <script src="./js/ornaments.js" defer></script>
+  <script src="./js/storage.js" defer></script>
+  <script src="./js/audio.js" defer></script>
+  <script src="./js/effects.js" defer></script>
+  <script src="./js/tree.js" defer></script>
+  <script src="./js/app.js" defer></script>
+</body>
+</html>
